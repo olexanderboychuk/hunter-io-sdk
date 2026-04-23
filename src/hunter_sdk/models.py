@@ -19,15 +19,15 @@ class EmailVerification(FrozenModel):
     email: str
     status: VerificationStatus
     score: int = 0
-    regexp: bool = False
-    gibberish: bool = False
-    disposable: bool = False
-    webmail: bool = False
-    mx_records: bool = False
-    smtp_server: bool = False
-    smtp_check: bool = False
-    accept_all: bool = False
-    block: bool = False
+    is_regexp: bool = Field(default=False, validation_alias='regexp', serialization_alias='regexp')
+    is_gibberish: bool = Field(default=False, validation_alias='gibberish', serialization_alias='gibberish')
+    is_disposable: bool = Field(default=False, validation_alias='disposable', serialization_alias='disposable')
+    is_webmail: bool = Field(default=False, validation_alias='webmail', serialization_alias='webmail')
+    is_mx_records: bool = Field(default=False, validation_alias='mx_records', serialization_alias='mx_records')
+    is_smtp_server: bool = Field(default=False, validation_alias='smtp_server', serialization_alias='smtp_server')
+    is_smtp_check: bool = Field(default=False, validation_alias='smtp_check', serialization_alias='smtp_check')
+    is_accept_all: bool = Field(default=False, validation_alias='accept_all', serialization_alias='accept_all')
+    is_block: bool = Field(default=False, validation_alias='block', serialization_alias='block')
 
 
 class EmailCount(FrozenModel):

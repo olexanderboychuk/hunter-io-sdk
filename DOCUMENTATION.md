@@ -6,7 +6,7 @@ This project is a small, strongly-typed, async Python SDK for the
 It demonstrates a clean architecture split into:
 
 - **Client layer**: a fluent, endpoint-oriented interface (`HunterClient`).
-- **Service layer**: orchestration + persistence (`EmailVerificationService`).
+- **Service layer**: orchestration + persistence (`EmailVerificationRecorder`).
 - **Storage layer**: a sandbox in-memory repository (`InMemoryRepository`).
 - **Models/DTOs**: Pydantic v2 frozen models for response validation.
 
@@ -43,14 +43,14 @@ python run_sdk_demo.py
 The SDK exposes:
 
 - `HunterClient`: async, fluent entry point.
-- `EmailVerificationService`: orchestrates verification and repository writes.
+- `EmailVerificationRecorder`: orchestrates verification and repository writes.
 - `Repository` and `InMemoryRepository`: sandbox storage abstraction.
 - Exceptions under the `HunterError` hierarchy.
 
 The recommended usage is:
 
 - Use `HunterClient` directly for one-off API calls.
-- Use `EmailVerificationService` when you want the SDK to also store results.
+- Use `EmailVerificationRecorder` when you want the SDK to also store results.
 
 ## Fluent client
 
@@ -93,32 +93,29 @@ These are exposed via namespaces:
 The service layer demonstrates orchestration and persistence as a separate
 concern from the client itself.
 
-`EmailVerificationService` composes:
+`EmailVerificationRecorder` composes:
 
 - a `HunterClient` for the network call,
 - a `Repository[Email, VerificationRecord]` for storage.
 
 API:
 
-- `verify_and_store(email) -> VerificationRecord` (async)
-- `get(email) -> VerificationRecord`
-- `list_all() -> list[VerificationRecord]`
-- `forget(email) -> None`
+- `record(email) -> VerificationRecord` (async)
 
 Example:
 
 ```python
 import asyncio
 
-from hunter_sdk import EmailVerificationService, HunterClient, InMemoryRepository
+from hunter_sdk import EmailVerificationRecorder, HunterClient, InMemoryRepository
 from hunter_sdk.models import VerificationRecord
 
 
 async def run() -> None:
     repo: InMemoryRepository[str, VerificationRecord] = InMemoryRepository()
     async with HunterClient(api_key="...") as client:
-        service = EmailVerificationService(client, repo)
-        record = await service.verify_and_store("patrick@stripe.com")
+        recorder = EmailVerificationRecorder(client, repo)
+        record = await recorder.record("patrick@stripe.com")
         print(record.verification.status)
 
     print(len(repo.list_all()))
@@ -178,8 +175,8 @@ Key fields:
 - `email: str`
 - `status: VerificationStatus` (a `Literal` union)
 - `score: int`
-- boolean flags: `regexp`, `gibberish`, `disposable`, `webmail`, `mx_records`,
-  `smtp_server`, `smtp_check`, `accept_all`, `block`
+- boolean flags: `is_regexp`, `is_gibberish`, `is_disposable`, `is_webmail`,
+  `is_mx_records`, `is_smtp_server`, `is_smtp_check`, `is_accept_all`, `is_block`
 
 `status` is restricted to:
 

@@ -14,7 +14,7 @@ fully type-checked under `mypy --strict`, and linter-clean under
 - Covered endpoints: `email-verifier`, `email-count`, `domain-search`
 - Pydantic v2 DTOs with frozen models
 - Repository pattern storage (generic `Protocol`, in-memory implementation)
-- `EmailVerificationService` that orchestrates client + repository
+- `EmailVerificationRecorder` that records verification results into a repository
 - Custom exception hierarchy mapped from HTTP status codes
 
 ## Install
@@ -30,19 +30,15 @@ pip install -e '.[dev]'
 ```python
 import asyncio
 
-from hunter_sdk import (
-    EmailVerificationService,
-    HunterClient,
-    InMemoryRepository,
-)
+from hunter_sdk import EmailVerificationRecorder, HunterClient, InMemoryRepository
 from hunter_sdk.models import VerificationRecord
 
 
 async def main() -> None:
     repo: InMemoryRepository[str, VerificationRecord] = InMemoryRepository()
     async with HunterClient(api_key="...") as client:
-        service = EmailVerificationService(client, repo)
-        record = await service.verify_and_store("patrick@stripe.com")
+        recorder = EmailVerificationRecorder(client, repo)
+        record = await recorder.record("patrick@stripe.com")
         print(record.verification.status)
 
 
@@ -69,7 +65,7 @@ src/hunter_sdk/
     endpoints/        # Per-resource endpoint classes
     http.py           # httpx-backed async transport
     models.py         # Pydantic v2 DTOs
-    service.py        # EmailVerificationService (client + repo)
+    service.py        # EmailVerificationRecorder (client + repo)
     storage.py        # Repository protocol + InMemoryRepository
     exceptions.py     # HunterError hierarchy + StorageError
     _typing.py        # Final constants, Literal, TypeAlias

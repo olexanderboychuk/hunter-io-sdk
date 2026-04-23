@@ -6,7 +6,7 @@ import os
 import sys
 from typing import Final
 
-from hunter_sdk import EmailVerificationService, HunterClient, InMemoryRepository
+from hunter_sdk import EmailVerificationRecorder, HunterClient, InMemoryRepository
 from hunter_sdk.models import VerificationRecord
 
 _LOGGER: Final = logging.getLogger('hunter_sdk.demo')
@@ -17,10 +17,10 @@ _EMAILS_TO_CHECK: Final[tuple[str, ...]] = (
 )
 
 
-async def _verify_all(service: EmailVerificationService) -> None:
-    """Verify every email in the demo fixture concurrently through ``service``."""
+async def _verify_all(recorder: EmailVerificationRecorder) -> None:
+    """Verify every email in the demo fixture concurrently and record results."""
     records = await asyncio.gather(
-        *(service.verify_and_store(email) for email in _EMAILS_TO_CHECK),
+        *(recorder.record(email) for email in _EMAILS_TO_CHECK),
     )
     for email, record in zip(_EMAILS_TO_CHECK, records, strict=True):
         _LOGGER.info('Verified %s -> %s', email, record.verification.status)
@@ -30,8 +30,8 @@ async def _run(api_key: str) -> None:
     """Wire the collaborators and run the demo verification flow."""
     repository: InMemoryRepository[str, VerificationRecord] = InMemoryRepository()
     async with HunterClient(api_key=api_key) as client:
-        service = EmailVerificationService(client, repository)
-        await _verify_all(service)
+        recorder = EmailVerificationRecorder(client, repository)
+        await _verify_all(recorder)
     _LOGGER.info('Stored %d records total', len(repository.list_all()))
 
 

@@ -6,7 +6,7 @@ import os
 import sys
 from typing import Final
 
-from hunter_sdk import EmailVerificationService, HunterClient, InMemoryRepository
+from hunter_sdk import EmailVerificationRecorder, HunterClient, InMemoryRepository
 from hunter_sdk.models import DomainSearch, EmailCount, VerificationRecord
 
 _LOGGER: Final = logging.getLogger('hunter_sdk.run_demo')
@@ -16,10 +16,10 @@ _DOMAIN: Final[str] = 'stripe.com'
 
 async def _fetch_all(
     client: HunterClient,
-    service: EmailVerificationService,
+    recorder: EmailVerificationRecorder,
 ) -> tuple[VerificationRecord, EmailCount, DomainSearch]:
     verification_record, count, search = await asyncio.gather(
-        service.verify_and_store(_EMAIL),
+        recorder.record(_EMAIL),
         client.emails.count(_DOMAIN),
         client.domains.search(_DOMAIN),
     )
@@ -30,8 +30,8 @@ async def _run(api_key: str) -> None:
     repository: InMemoryRepository[str, VerificationRecord] = InMemoryRepository()
 
     async with HunterClient(api_key=api_key) as client:
-        service = EmailVerificationService(client, repository)
-        fetched = await _fetch_all(client, service)
+        recorder = EmailVerificationRecorder(client, repository)
+        fetched = await _fetch_all(client, recorder)
 
     _log_results(fetched, len(repository.list_all()))
 
